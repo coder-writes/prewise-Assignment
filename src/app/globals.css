@@ -1,0 +1,9 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #172033;
+  background: #f7f8fc;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
