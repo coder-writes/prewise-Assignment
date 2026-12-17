@@ -1,0 +1,8 @@
+insert into public.requests (id, title, description, status, created_by, created_at, updated_at) values
+  ('20000000-0000-4000-8000-000000000001', 'Purchase design software', 'Request approval for an annual design software subscription for the product team.', 'Draft', '10000000-0000-4000-8000-000000000001', now(), now()),
+  ('20000000-0000-4000-8000-000000000002', 'Upgrade meeting room equipment', 'Replace the existing conference room microphone and camera to improve remote meetings.', 'Submitted', '10000000-0000-4000-8000-000000000001', now() - interval '1 day', now() - interval '1 day'),
+  ('20000000-0000-4000-8000-000000000003', 'Customer research workshop', 'Allocate a budget for a customer interviews workshop and participant incentives.', 'Submitted', '10000000-0000-4000-8000-000000000001', now() - interval '2 days', now() - interval '2 days'),
+  ('20000000-0000-4000-8000-000000000004', 'Developer conference attendance', 'Request registration approval for the engineering team to attend the annual developer conference.', 'Approved', '10000000-0000-4000-8000-000000000001', now() - interval '3 days', now() - interval '3 days'),
+  ('20000000-0000-4000-8000-000000000005', 'Additional cloud storage', 'Increase shared storage capacity for archived project files.', 'Rejected', '10000000-0000-4000-8000-000000000001', now() - interval '4 days', now() - interval '4 days'),
+  ('20000000-0000-4000-8000-000000000006', 'Office supplies order', 'Order additional notebooks and stationery for the team.', 'Cancelled', '10000000-0000-4000-8000-000000000001', now() - interval '5 days', now() - interval '5 days')
+on conflict (id) do nothing;
