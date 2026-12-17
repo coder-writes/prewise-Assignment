@@ -3,7 +3,7 @@
 RequestFlow is a small request management application built for the Prewise Digital full-stack assessment. A Creator prepares requests and submits them for review. A Reviewer makes approval or rejection decisions. The server controls permissions, validates every payload, and enforces the workflow.
 
 - [Live deployment](https://prewise-assignment-seven.vercel.app)
-- [Screen-recorded demo walkthrough](https://github.com/coder-writes/prewise-Assignment/releases/tag/v1.0.0)
+- [Screen-recorded demo walkthrough](https://github.com/coder-writes/prewise-Assignment/releases/tag/v1.1.0)
 
 ## Quick start
 
@@ -149,6 +149,19 @@ tests/                    Workflow and session tests
 ```
 
 API handlers are thin: read the session, validate the input, call the service, and return a consistent response. The workflow module is independent of either storage adapter. Both the UI and the server reference the same transition rules. Only the server can execute the mutation.
+
+## UI design
+
+[DESIGN.md](DESIGN.md) records the visual tokens, register layout, and component rules. [PRODUCT.md](PRODUCT.md) records the confirmed audience, workflows, and constraints.
+
+For future UI changes, install Impeccable's project-local design skill and configure its checks:
+
+```bash
+npx impeccable@4.13.16 install --providers=codex --scope=project --yes
+npx impeccable@4.13.16 hooks on
+```
+
+In Codex, approve the two Impeccable hooks in Settings → Hooks if prompted.
 
 ## Deployment
 
