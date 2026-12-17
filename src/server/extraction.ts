@@ -3,7 +3,7 @@ import { createRequestSchema, type CreateRequestInput } from "@/lib/domain";
 import { AppError } from "@/lib/errors";
 
 const providerPresets = {
-  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash" },
+  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.5-flash-lite" },
   openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
   compatible: { baseUrl: "", model: "" },
 };

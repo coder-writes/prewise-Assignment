@@ -81,8 +81,8 @@ Provider examples:
 # Google Gemini (OpenAI-compatible API)
 LLM_PROVIDER=gemini
 LLM_API_KEY=your-gemini-key
-# The default model is gemini-3.8-flash. Override with a model enabled for your key.
-LLM_MODEL=gemini-3.8-flash
+# The default model is gemini-3.5-flash-lite. Override with a model enabled for your key.
+LLM_MODEL=gemini-3.5-flash-lite
 
 # OpenAI
 # LLM_PROVIDER=openai
