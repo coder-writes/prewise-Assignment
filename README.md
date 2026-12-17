@@ -2,6 +2,9 @@
 
 RequestFlow is a small request management application built for the Prewise Digital full-stack assessment. A Creator prepares requests and submits them for review. A Reviewer makes approval or rejection decisions. The server controls permissions, validates every payload, and enforces the workflow.
 
+- [Live deployment](https://prewise-assignment-seven.vercel.app)
+- [Screen-recorded demo walkthrough](https://github.com/coder-writes/prewise-Assignment/releases/tag/v1.0.0)
+
 ## Quick start
 
 Requires Node.js 22 or newer and npm.
