@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  ArrowDownUp, ArrowRight, Ban, Check, ChevronRight, CircleAlert, CircleCheck,
-  ClipboardList, Clock3, Database, FileText, GitBranch, Inbox, LayoutDashboard,
-  LoaderCircle, Plus, RefreshCw, Search, ShieldCheck, Sparkles, X,
+  ArrowDownUp, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleAlert,
+  CircleCheck, Database, GitPullRequest, Inbox, LoaderCircle, Plus, RefreshCw, Search,
+  ShieldCheck, Sparkles, X,
 } from "lucide-react";
 import {
   actionLabels, createRequestSchema, type Action, type CreateRequestInput,
@@ -127,10 +127,10 @@ function CreateRequestModal({ aiEnabled, onClose, onCreate }: {
     <Modal title="Create a request" subtitle="Save a draft and submit it when you're ready." onClose={() => { if (!saving) onClose(); }}>
       <form onSubmit={submit}>
         <div className="modal-body">
-          <button className="ai-banner" type="button" disabled={!aiEnabled || saving} onClick={() => setShowAI(!showAI)}>
+          <button className="ai-banner" type="button" aria-expanded={showAI} disabled={!aiEnabled || saving} onClick={() => setShowAI(!showAI)}>
             <span className="ai-icon"><Sparkles size={19} /></span>
             <span><strong>Draft with AI</strong><small>{aiEnabled ? "Turn notes into structured request details" : "AI extraction is not configured"}</small></span>
-            <ChevronRight size={17} className={showAI ? "rotated" : ""} />
+            <ChevronDown size={17} className={showAI ? "rotated" : ""} />
           </button>
           {showAI && (
             <div className="ai-panel">
@@ -162,25 +162,35 @@ function CreateRequestModal({ aiEnabled, onClose, onCreate }: {
   );
 }
 
-function DetailsModal({ request, user, onClose, onAction, pending }: {
-  request: RequestRecord; user: User; onClose: () => void;
-  onAction: (request: RequestRecord, action: Action) => Promise<void>; pending: boolean;
+type DetailsProps = {
+  request: RequestRecord;
+  user: User;
+  onAction: (request: RequestRecord, action: Action) => Promise<void>;
+  pending: boolean;
+};
+
+function RequestDetails({ request, user, onAction, pending, showTitle, onClose }: DetailsProps & {
+  showTitle?: boolean;
+  onClose?: () => void;
 }) {
   const [error, setError] = useState("");
   const allowed = availableActions(request, user);
   return (
-    <Modal title={request.title} subtitle={requestCode(request.id)} onClose={onClose}>
-      <div className="modal-body detail-body">
-        <div className="detail-status"><StatusBadge status={request.status} /><span>Created {formatDate(request.createdAt)}</span></div>
+    <>
+      <div className="detail-body">
+        <div className="detail-status"><StatusBadge status={request.status} /><span className="record-id">{requestCode(request.id)}</span></div>
+        {showTitle && <h3 className="detail-title">{request.title}</h3>}
         <div className="detail-description"><h3>Description</h3><p>{request.description}</p></div>
-        <div className="detail-meta">
-          <div><span>Created by</span><strong>{request.createdBy === user.id ? user.name : "Alex Morgan"}</strong></div>
-          <div><span>Last updated</span><strong>{formatDate(request.updatedAt)}</strong></div>
-        </div>
+        <dl className="detail-meta">
+          <div><dt>Created by</dt><dd>{request.createdBy === user.id ? user.name : "Alex Morgan"}</dd></div>
+          <div><dt>Created</dt><dd>{formatDate(request.createdAt)}</dd></div>
+          <div><dt>Last updated</dt><dd>{formatDate(request.updatedAt)}</dd></div>
+        </dl>
         {error && <div className="error-box" role="alert"><CircleAlert size={17} />{error}</div>}
       </div>
-      <div className="modal-footer details-footer">
-        <button className="button secondary" onClick={onClose}>Close</button>
+      <div className="request-actions">
+        {allowed.length === 0 && <p className="no-actions">This request is closed.</p>}
+        {onClose && <button className="button secondary" onClick={onClose}>Close</button>}
         {allowed.map((action) => (
           <button
             key={action}
@@ -196,6 +206,14 @@ function DetailsModal({ request, user, onClose, onAction, pending }: {
           </button>
         ))}
       </div>
+    </>
+  );
+}
+
+function DetailsModal({ onClose, ...props }: DetailsProps & { onClose: () => void }) {
+  return (
+    <Modal title={props.request.title} onClose={onClose}>
+      <RequestDetails {...props} onClose={onClose} />
     </Modal>
   );
 }
@@ -229,6 +247,7 @@ export function Dashboard() {
   const [showCreate, setShowCreate] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -272,6 +291,7 @@ export function Dashboard() {
     if (session?.user?.role === role || busy) return;
     setBusy(true);
     setSelectedId(null);
+    setShowDetails(false);
     setShowCreate(false);
     setFilter("All");
     setLoadError("");
@@ -290,6 +310,7 @@ export function Dashboard() {
   async function create(input: CreateRequestInput) {
     const record = await api<RequestRecord>("/api/requests", { method: "POST", body: JSON.stringify(input) });
     setRequests((old) => [record, ...old]);
+    setSelectedId(record.id);
     setShowCreate(false);
     setFilter("All");
     setQuery("");
@@ -316,83 +337,114 @@ export function Dashboard() {
   const visible = requests
     .filter((request) => (filter === "All" || request.status === filter) && `${request.title} ${request.description} ${requestCode(request.id)}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => newest ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt));
-  const selected = requests.find((request) => request.id === selectedId);
-  const statCards = [
-    { label: "Total requests", value: requests.length, icon: ClipboardList, color: "blue", hint: "All visible requests", filter: "All" },
-    { label: "Pending review", value: count("Submitted"), icon: Clock3, color: "amber", hint: "Awaiting a decision", filter: "Submitted" },
-    { label: "Approved", value: count("Approved"), icon: CircleCheck, color: "green", hint: "Successfully approved", filter: "Approved" },
-    { label: isCreator ? "Drafts" : "Rejected", value: count(isCreator ? "Draft" : "Rejected"), icon: isCreator ? FileText : Ban, color: "slate", hint: isCreator ? "Ready to complete or submit" : "Declined requests", filter: isCreator ? "Draft" : "Rejected" },
-  ] as const;
+  const visibleStatuses = filters.filter((item): item is Status => item !== "All" && (isCreator || item !== "Draft"));
+  const selected = visible.find((request) => request.id === selectedId)
+    ?? visible.find((request) => request.status === (isCreator ? "Draft" : "Submitted"))
+    ?? visible[0];
+  const modalRequest = requests.find((request) => request.id === selectedId);
+
+  function selectRequest(id: string) {
+    setSelectedId(id);
+    if (window.matchMedia("(max-width: 960px)").matches) setShowDetails(true);
+  }
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand"><span className="brand-icon"><GitBranch size={23} strokeWidth={2.5} /></span><div>Request<span>Flow</span><small>WORKSPACE</small></div></div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav className="sidebar-nav" aria-label="Workspace">
-          <button className={filter === "All" ? "nav-active" : ""} onClick={() => setFilter("All")}><LayoutDashboard size={19} />Overview</button>
-          <button className={filter === "Submitted" ? "nav-active" : ""} onClick={() => setFilter("Submitted")}><Inbox size={19} />{isCreator ? "In review" : "Review queue"}<span className="nav-counter">{count("Submitted")}</span></button>
-          {isCreator && <button className={filter === "Draft" ? "nav-active" : ""} onClick={() => setFilter("Draft")}><FileText size={19} />Drafts<span className="nav-counter">{count("Draft")}</span></button>}
-          <button className={filter === "Approved" ? "nav-active" : ""} onClick={() => setFilter("Approved")}><CircleCheck size={19} />Approved</button>
-        </nav>
-        <div className="sidebar-bottom">
-          <button className="guide-link" onClick={() => setShowGuide(true)}><ShieldCheck size={19} /><span>Workflow guide</span><ChevronRight size={16} /></button>
-          <div className="sidebar-user"><div className="avatar">{user?.name.split(" ").map((name) => name[0]).join("") || "RF"}</div><div><strong>{user?.name || "Demo workspace"}</strong><small>{user?.role || "Connecting…"}</small></div></div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><ChevronRight size={16} /><strong>Requests</strong></div>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button type="button" className="brand" onClick={() => { setFilter("All"); setQuery(""); }} aria-label="RequestFlow home">
+            <GitPullRequest size={27} strokeWidth={2.2} />
+            <span>request<strong>flow</strong><span className="brand-period">.</span></span>
+          </button>
+          <nav className="primary-nav" aria-label="Workspace">
+            <button className="nav-active" aria-current="page" onClick={() => { setFilter("All"); setQuery(""); }}>Requests</button>
+            <button className="guide-link" onClick={() => setShowGuide(true)}>Workflow guide <ArrowUpRight size={14} /></button>
+          </nav>
           <div className="header-actions">
-            <div className="role-switch" aria-label="Demo role">
+            <div className="role-switch" role="group" aria-label="Demo role">
               <span>Demo role</span>
-              {(["Creator", "Reviewer"] as Role[]).map((role) => <button key={role} disabled={busy || !session || pending} aria-pressed={user?.role === role} onClick={() => switchRole(role)} className={user?.role === role ? "selected" : ""}>{role}</button>)}
+              {(["Creator", "Reviewer"] as Role[]).map((role) => (
+                <button key={role} disabled={busy || loading || !session || pending} aria-pressed={user?.role === role} onClick={() => switchRole(role)} className={user?.role === role ? "selected" : ""}>{role}</button>
+              ))}
+            </div>
+            <div className="header-user" title={user?.name || "Connecting"}>
+              <div className="avatar">{user?.name.split(" ").map((name) => name[0]).join("") || "RF"}</div>
+              <div><strong>{user?.name || "Demo user"}</strong><small>{user?.role || "Connecting…"}</small></div>
             </div>
           </div>
-        </header>
-        <main className="dashboard">
+        </div>
+      </header>
+      <main className="dashboard">
           <div className="page-heading">
             <div>
-              <div className="heading-context"><span className="live-dot" /> {isCreator ? "CREATOR WORKSPACE" : user ? "REVIEWER WORKSPACE" : "REQUEST WORKSPACE"}</div>
               <h1>{isCreator ? "Requests" : user ? "Review requests" : "Requests"}</h1>
-              <p>{isCreator ? "Create, track, and manage your requests in one place." : user ? "Review submitted requests and make informed decisions." : "Manage requests through their approval workflow."}</p>
+              <p>{isCreator ? "Track your requests from draft to decision." : user ? "Review submitted requests and record a decision." : "Manage requests through their approval workflow."}</p>
             </div>
-            {isCreator && <button className="button primary new-request" disabled={busy} onClick={() => setShowCreate(true)}><Plus size={19} /> New request</button>}
+            {isCreator && <button className="button primary new-request" disabled={busy || loading} onClick={() => setShowCreate(true)}><Plus size={19} /> New request</button>}
           </div>
-          <section className="stats-grid" aria-label="Request statistics">
-            {statCards.map(({ label, value, icon: Icon, color, hint, filter: cardFilter }) => (
-              <button className={`stat-card ${filter === cardFilter && filter !== "All" ? "stat-active" : ""}`} key={label} onClick={() => setFilter(cardFilter)}>
-                <div className="stat-top"><span>{label}</span><span className={`stat-icon ${color}`}><Icon size={19} strokeWidth={2} /></span></div>
-                <strong>{loading && requests.length === 0 ? "—" : value}</strong>
-                <small>{hint}</small>
-              </button>
-            ))}
+          <section className="workflow-summary" aria-label="Request status overview">
+            <div className="summary-total">
+              <span>Workflow overview</span>
+              <div><strong>{loading && !requests.length ? "—" : requests.length}</strong><span>total requests</span></div>
+            </div>
+            <div className="status-distribution">
+              <div className="distribution-bar" aria-hidden="true">
+                {requests.length ? visibleStatuses.filter((status) => count(status) > 0).map((status) => (
+                  <span key={status} className={`distribution-segment state-${status.toLowerCase()}`} style={{ flex: count(status) }} />
+                )) : <span className="distribution-empty" />}
+              </div>
+              <div className="distribution-labels">
+                {visibleStatuses.map((status) => (
+                  <button key={status} className={`distribution-label ${filter === status ? "distribution-active" : ""}`} aria-label={`Filter by ${status}, ${count(status)} requests`} aria-pressed={filter === status} onClick={() => setFilter(filter === status ? "All" : status)}>
+                    <span className={`state-dot state-${status.toLowerCase()}`} />
+                    <span>{status}</span><strong>{loading && !requests.length ? "—" : count(status)}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
-          <section className="register">
-            <div className="register-heading"><div><h2>Request register <span className="record-count">{visible.length}</span></h2><p>View request details and manage their status.</p></div><button className="icon-button refresh-button" onClick={refresh} disabled={loading || busy} aria-label="Refresh requests"><RefreshCw size={18} className={loading ? "spin" : ""} /></button></div>
+          <div className="workbench">
+          <section className="register" aria-label="Request register">
+            <div className="register-heading">
+              <h2>Request register <span className="record-count">{visible.length}</span></h2>
+              <div className="register-tools">
+                <div className="search-box">
+                  <Search size={17} />
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search requests" aria-label="Search requests" />
+                  {query && <button aria-label="Clear search" onClick={() => setQuery("")}><X size={15} /></button>}
+                </div>
+                <button className="icon-button mobile-sort" onClick={() => setNewest(!newest)}
+                  aria-label={newest ? "Sort oldest requests first" : "Sort newest requests first"}
+                  title={newest ? "Sort oldest requests first" : "Sort newest requests first"}>
+                  <ArrowDownUp size={17} />
+                </button>
+                <button className="icon-button refresh-button" onClick={refresh} disabled={loading || busy} aria-label="Refresh requests">
+                  <RefreshCw size={17} className={loading ? "spin" : ""} />
+                </button>
+              </div>
+            </div>
             <div className="register-toolbar">
               <div className="filter-tabs" aria-label="Filter by status">
                 {filters.filter((item) => isCreator || item !== "Draft").map((item) => (
                   <button key={item} className={filter === item ? "filter-active" : ""} onClick={() => setFilter(item)} aria-pressed={filter === item}>{item === "All" ? "All requests" : item}</button>
                 ))}
               </div>
-              <div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search requests…" aria-label="Search requests" />{query && <button aria-label="Clear search" onClick={() => setQuery("")}><X size={15} /></button>}</div>
             </div>
             {loadError ? (
               <div className="empty-state"><CircleAlert size={28} /><h3>Unable to load requests</h3><p>{loadError}</p><button className="button secondary" onClick={() => session ? refresh() : window.location.reload()}><RefreshCw size={16} /> Try again</button></div>
             ) : loading ? (
-              <div className="empty-state"><LoaderCircle className="spin" size={27} /><h3>Loading requests</h3></div>
+              <div className="skeleton-table" role="status" aria-label="Loading requests">{Array.from({ length: 5 }, (_, index) => <div className="skeleton-row" key={index}><span /><span /><span /></div>)}</div>
             ) : visible.length ? (
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Request</th><th>Status</th><th><button className="sort-button" onClick={() => setNewest(!newest)}>Created <ArrowDownUp size={14} /></button></th><th>Action</th></tr></thead>
+                  <thead><tr><th scope="col">Request</th><th scope="col">Status</th><th scope="col" aria-sort={newest ? "descending" : "ascending"}><button className="sort-button" onClick={() => setNewest(!newest)}>Created <ArrowDownUp size={14} /></button></th><th scope="col"><span className="sr-only">Open request</span></th></tr></thead>
                   <tbody>
                     {visible.map((request) => (
-                      <tr key={request.id}>
-                        <td className="request-cell"><div className="request-file"><FileText size={20} strokeWidth={1.7} /></div><div className="request-text"><button onClick={() => setSelectedId(request.id)}>{request.title}</button><small>{requestCode(request.id)}</small></div></td>
+                      <tr key={request.id} className={selected?.id === request.id ? "row-selected" : ""}>
+                        <td className="request-cell"><div className="request-text"><button aria-current={selected?.id === request.id ? "true" : undefined} onClick={() => selectRequest(request.id)}>{request.title}</button><small className="record-id">{requestCode(request.id)}</small></div></td>
                         <td className="status-cell"><StatusBadge status={request.status} /></td>
                         <td className="date-cell">{formatDate(request.createdAt)}</td>
-                        <td className="action-cell"><button className="view-button" onClick={() => setSelectedId(request.id)}>{request.status === "Submitted" && !isCreator ? "Review" : "View details"}<ChevronRight size={16} /></button></td>
+                        <td className="action-cell"><button className="view-button" aria-label={`View details for ${request.title}`} onClick={() => selectRequest(request.id)}><ChevronRight size={20} /></button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -401,14 +453,27 @@ export function Dashboard() {
             ) : (
               <div className="empty-state"><Inbox size={30} /><h3>No matching requests</h3><p>{query ? "Try a different search term." : "There are no requests with this status."}</p>{isCreator && filter === "All" && <button className="button primary" onClick={() => setShowCreate(true)}><Plus size={16} /> Create request</button>}</div>
             )}
-            <div className="register-footer"><span>Showing {visible.length} of {requests.length} requests</span><span className="storage-label"><Database size={14} /> {session?.storage === "supabase" ? loadError ? "Supabase unavailable" : loading ? "Connecting to Supabase" : "Supabase connected" : "Local demo storage"}</span></div>
+            <div className="register-footer"><span>Showing {visible.length} of {requests.length} requests</span></div>
           </section>
-          <div className="dashboard-footnote"><ShieldCheck size={16} /><span>Role permissions and workflow rules are enforced by the API.</span><button onClick={() => setShowGuide(true)}>View workflow <ArrowRight size={14} /></button></div>
-        </main>
-      </div>
+          <aside className="inspector" aria-label="Selected request details">
+            <div className="inspector-inner">
+              <div className="inspector-heading"><h2>Request details</h2></div>
+              {selected && user && !loading && !loadError ? (
+                <RequestDetails key={selected.id} request={selected} user={user} onAction={transition} pending={pending} showTitle />
+              ) : (
+                <div className="inspector-empty"><Inbox size={24} /><span>{loading ? "Loading request details" : "Select a request to see its details."}</span></div>
+              )}
+            </div>
+          </aside>
+          </div>
+          <footer className="workspace-footer">
+            <span className="storage-label"><Database size={14} /> {session?.storage === "supabase" ? loadError ? "Supabase unavailable" : loading ? "Connecting to Supabase" : "Supabase connected" : "Local demo storage"}</span>
+            <button className="footer-guide" onClick={() => setShowGuide(true)}><ShieldCheck size={15} /> Workflow rules <ArrowUpRight size={14} /></button>
+          </footer>
+      </main>
       {showCreate && <CreateRequestModal aiEnabled={session?.aiEnabled ?? false} onClose={() => setShowCreate(false)} onCreate={create} />}
       {showGuide && <WorkflowModal onClose={() => setShowGuide(false)} />}
-      {selected && user && <DetailsModal key={selected.id} request={selected} user={user} onClose={() => setSelectedId(null)} onAction={transition} pending={pending} />}
+      {showDetails && modalRequest && user && <DetailsModal key={modalRequest.id} request={modalRequest} user={user} onClose={() => setShowDetails(false)} onAction={transition} pending={pending} />}
       {toast && <div className={`toast ${toast.error ? "toast-error" : ""}`} role="status">{toast.error ? <CircleAlert size={20} /> : <CircleCheck size={20} />}<span>{toast.text}</span><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={17} /></button></div>}
     </div>
   );

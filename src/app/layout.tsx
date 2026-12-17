@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/chivo";
+import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
