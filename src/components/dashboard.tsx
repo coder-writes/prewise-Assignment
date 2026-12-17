@@ -401,7 +401,7 @@ export function Dashboard() {
             ) : (
               <div className="empty-state"><Inbox size={30} /><h3>No matching requests</h3><p>{query ? "Try a different search term." : "There are no requests with this status."}</p>{isCreator && filter === "All" && <button className="button primary" onClick={() => setShowCreate(true)}><Plus size={16} /> Create request</button>}</div>
             )}
-            <div className="register-footer"><span>Showing {visible.length} of {requests.length} requests</span><span className="storage-label"><Database size={14} /> {session?.storage === "supabase" ? "Supabase connected" : "Local demo storage"}</span></div>
+            <div className="register-footer"><span>Showing {visible.length} of {requests.length} requests</span><span className="storage-label"><Database size={14} /> {session?.storage === "supabase" ? loadError ? "Supabase unavailable" : loading ? "Connecting to Supabase" : "Supabase connected" : "Local demo storage"}</span></div>
           </section>
           <div className="dashboard-footnote"><ShieldCheck size={16} /><span>Role permissions and workflow rules are enforced by the API.</span><button onClick={() => setShowGuide(true)}>View workflow <ArrowRight size={14} /></button></div>
         </main>

@@ -234,7 +234,7 @@ td:last-child { padding-right: 24px; }
   thead { display: none; }
   tbody tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 14px 16px; border-top: 1px solid #eceef4; }
   td, td:first-child, td:last-child { display: block; padding: 0; height: auto; border: 0; }
-  .request-cell { display: flex; grid-column: 1 / -1; }
+  td.request-cell { display: flex; grid-column: 1 / -1; }
   .request-text button { white-space: normal; overflow-wrap: anywhere; }
   .status-cell { grid-column: 1; grid-row: 2; }
   .date-cell { grid-column: 1; grid-row: 3; }
